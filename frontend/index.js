@@ -15,8 +15,12 @@ const files = {
 function switchTab(tabName) {
     document.querySelectorAll(".nav-links a").forEach(link => {
         link.classList.remove("active");
-        if (link.getAttribute("onclick")?.includes(tabName)) {
+        link.removeAttribute("aria-current");
+        // Match the link's href (#image) exactly; a substring test on the
+        // onclick text would also match tabs whose names contain another's.
+        if (link.getAttribute("href") === `#${tabName}`) {
             link.classList.add("active");
+            link.setAttribute("aria-current", "page");
         }
     });
 
