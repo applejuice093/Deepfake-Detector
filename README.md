@@ -12,6 +12,8 @@ A live, interactive demo of the **DeepFake Detection Tool** is hosted on **Huggi
 🔗 **Hugging Face Space:**  
 [DeepFake Detection Tool – Live Demo](https://huggingface.co/spaces/Tophet12/deepfake-detector)
 
+![Image detection tab showing an upload and its risk score](frontend/assets/images/image_sample.png)
+
 ## 🚀 Features
 
 - 🔍 Image DeepFake Detection  
