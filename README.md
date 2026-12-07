@@ -112,7 +112,7 @@ stopping the server.
 
 | Method | Path          | Description                          |
 |--------|---------------|--------------------------------------|
-| GET    | `/api/health` | Health check: `status`, `model`, `model_loaded`, `limits` (`max_upload_mb`, `max_image_megapixels`) |
+| GET    | `/api/health` | Health check: `status`, `model`, `model_loaded`, `limits` (`max_upload_mb`, `max_image_megapixels`), `supported_formats` |
 | POST   | `/analyze`    | Multipart upload, form field `file`  |
 
 `/analyze` returns `model` (the classifier used), `overall_score` (0–100,
@@ -128,6 +128,27 @@ API behind a proxy if you expose it publicly.
 ```bash
 curl -F "file=@photo.jpg" http://localhost:8000/analyze
 ```
+
+Example response:
+
+```json
+{
+  "media_type": "Image",
+  "model": "prithivMLmods/deepfake-detector-model-v1",
+  "overall_score": 13,
+  "risk_level": "Low (Likely Real)",
+  "indicators": [
+    {
+      "name": "AI Model Confidence",
+      "score": 13,
+      "description": "Probability of 'fake' from the pretrained Hugging Face model prithivMLmods/deepfake-detector-model-v1"
+    }
+  ],
+  "explanation": "This result is probabilistic and based on a pretrained deepfake detection model. It is not definitive proof."
+}
+```
+
+CORS preflights are answered for `GET` and `POST` only.
 
 ## 📁 Supported Formats
 
