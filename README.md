@@ -174,6 +174,31 @@ make install-test   # pip install -r requirements-test.txt (no torch)
 make test
 ```
 
+## 🗂️ Project Structure
+
+```text
+main.py                  FastAPI app: validation, image decoding, model inference
+frontend/                Static UI served at / (index.html, index.js, index.css, assets/)
+tests/                   pytest suite (model and transformers are stubbed)
+requirements.txt         Runtime deps (torch, transformers, FastAPI, Pillow)
+requirements-test.txt    Lightweight test deps (no torch)
+requirements-dev.txt     Runtime + test deps
+Dockerfile, Makefile     Container build and common commands (`make help`)
+```
+
+## 🩺 Troubleshooting
+
+- **First analysis is slow or returns `503`.** The model weights (a few hundred
+  MB) are downloaded on the first request. Check network access to
+  huggingface.co; `/api/health` shows `model_loaded: true` once it succeeded.
+- **Where are the weights cached?** In the Hugging Face cache (`~/.cache/huggingface`
+  by default, `/app/.cache/huggingface` in Docker). Set `HF_HOME` to move it.
+- **`413` for a large photo.** Raise `MAX_UPLOAD_MB` and/or `MAX_IMAGE_MEGAPIXELS`.
+- **`400` for an iPhone photo.** HEIC is not supported; export it as JPEG first.
+- **Frontend shows "Could not reach the server".** Open the app from the same
+  server that runs the API (`make run`, then http://localhost:8000), not by
+  double-clicking `index.html`.
+
 ## 📝 Notes on accuracy
 
 - Transparent images are flattened onto white (as browsers show them) and
