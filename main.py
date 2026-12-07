@@ -47,7 +47,9 @@ app = FastAPI(title="Deepfake Detection API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_cors_origins(),
-    allow_methods=["*"],
+    # The API only exposes GET /api/health and POST /analyze; there is no
+    # reason to let other origins issue PUT/DELETE/PATCH preflights.
+    allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
 
