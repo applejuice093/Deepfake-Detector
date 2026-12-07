@@ -1,4 +1,3 @@
+# Full runtime (incl. torch/transformers) plus the test tools.
 -r requirements.txt
-pytest>=7.4
-# Required by fastapi.testclient.TestClient
-httpx>=0.24
+-r requirements-test.txt
