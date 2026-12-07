@@ -246,8 +246,14 @@ async function runDetection(type) {
         // ----------------------------
         // Score & Risk
         // ----------------------------
-        const confidence = data.overall_score;
-        const risk = data.risk_level;
+        const confidence = Number(data.overall_score);
+        if (!Number.isFinite(confidence)) {
+            throw new Error("The server returned an unexpected response.");
+        }
+        // Older/proxied responses may lack risk_level; derive it from the
+        // score with the same bands as the backend (Low < 30 <= Medium < 60).
+        const risk = String(data.risk_level
+            || (confidence >= 60 ? "High" : confidence >= 30 ? "Medium" : "Low"));
 
         score.textContent = `${confidence}%`;
 
