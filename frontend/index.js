@@ -99,10 +99,19 @@ async function loadServerLimits() {
 }
 loadServerLimits();
 
+// Image MIME types the backend can decode. Browsers happily drop SVG, HEIC
+// or AVIF files too, which the server would only reject after uploading.
+const SUPPORTED_IMAGE_TYPES = new Set([
+    "image/jpeg", "image/png", "image/webp", "image/gif", "image/bmp", "image/tiff"
+]);
+
 function validateFile(file, type) {
     // Drag-and-drop bypasses the input's `accept` filter, so check here too.
     if (!file.type.startsWith(`${type}/`)) {
         return `Please choose a ${type} file (got ${file.type || "unknown type"}).`;
+    }
+    if (type === "image" && !SUPPORTED_IMAGE_TYPES.has(file.type)) {
+        return `Unsupported image format (${file.type}). Use JPG, PNG, WEBP, GIF, BMP or TIFF.`;
     }
     if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
         return `File is too large (max ${MAX_UPLOAD_MB} MB).`;
