@@ -251,7 +251,8 @@
     </footer>
 
     <!-- Toast Notification Container -->
-    <div id="toast" class="toast">Message here</div>
+    <!-- role="status" makes screen readers announce toasts (upload, errors, results). -->
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <script src="index.js"></script>
 </body>
 </html>
