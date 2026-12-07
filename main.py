@@ -55,6 +55,10 @@ MAX_UPLOAD_BYTES = _env_int("MAX_UPLOAD_MB", 10) * 1024 * 1024
 # Highly compressible images can be tiny on the wire but expand to gigabytes
 # once decoded ("decompression bombs"). 40 MP comfortably covers phone photos.
 MAX_IMAGE_PIXELS = _env_int("MAX_IMAGE_MEGAPIXELS", 40) * 1_000_000
+# Pillow has its own decompression-bomb limit (~89 MP, hard error at 2x).
+# Align it with ours so raising MAX_IMAGE_MEGAPIXELS above ~178 actually
+# takes effect instead of failing inside Image.open with a misleading 413.
+Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
 
 # Only decode common photo formats. Pillow otherwise auto-detects dozens of
 # formats from the file header (ignoring the client-supplied Content-Type),
