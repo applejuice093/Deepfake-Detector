@@ -133,11 +133,14 @@
                         <div class="section-title">Examples</div>
                         <div class="examples-grid">
                             <div class="example-card">
-                                <img src="https://picsum.photos/seed/fake1/200/150" alt="Fake example">
+                                <!-- Both cards crop the bundled side-by-side comparison (fake on the
+                                     left, real on the right) instead of random stock photos that were
+                                     labelled Fake/True arbitrarily. -->
+                                <img src="assets/images/Fake_photo.webp" alt="AI-generated (fake) portrait" style="object-position: left center;" loading="lazy">
                                 <div class="example-label label-fake">Fake</div>
                             </div>
                             <div class="example-card">
-                                <img src="https://picsum.photos/seed/real1/200/150" alt="Real example">
+                                <img src="assets/images/Fake_photo.webp" alt="Real (authentic) portrait" style="object-position: right center;" loading="lazy">
                                 <div class="example-label label-real">True</div>
                             </div>
                         </div>
