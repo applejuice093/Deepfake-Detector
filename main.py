@@ -198,7 +198,8 @@ def _to_rgb(img):
 def health():
     """Liveness check. `model_loaded` is false until the first analysis
     downloads the weights, which helps explain a slow first request.
-    `limits` reports the configured upload limits."""
+    `limits` reports the configured upload limits and `supported_formats`
+    the image formats the decoder accepts."""
     return {
         "status": "ok",
         "model": MODEL_NAME,
@@ -209,6 +210,9 @@ def health():
             "max_upload_mb": MAX_UPLOAD_BYTES // (1024 * 1024),
             "max_image_megapixels": MAX_IMAGE_PIXELS // 1_000_000,
         },
+        # Pillow format names /analyze will decode (depends on the installed
+        # Pillow build, e.g. WEBP needs libwebp).
+        "supported_formats": list(ALLOWED_IMAGE_FORMATS),
     }
 
 @app.post("/analyze")

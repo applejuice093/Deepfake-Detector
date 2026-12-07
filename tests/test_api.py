@@ -196,3 +196,9 @@ def test_decoder_value_and_syntax_errors_are_bad_requests(client, monkeypatch, e
     monkeypatch.setattr(main, "_to_rgb", boom)
     res = client.post("/analyze", files={"file": ("a.png", _png_bytes(), "image/png")})
     assert res.status_code == 400
+
+
+def test_health_lists_supported_formats(client):
+    formats = client.get("/api/health").json()["supported_formats"]
+    assert "JPEG" in formats and "PNG" in formats
+    assert "EPS" not in formats
