@@ -247,7 +247,10 @@ async def analyze_file(file: UploadFile = File(...)):
             img_np = np.array(_to_rgb(upright))
     except Image.DecompressionBombError:
         raise HTTPException(status_code=413, detail="Image dimensions too large")
-    except (UnidentifiedImageError, OSError):
+    except (UnidentifiedImageError, OSError, ValueError, SyntaxError):
+        # Pillow reports malformed files with OSError mostly, but some
+        # decoders raise ValueError (bad tile/EXIF data) or SyntaxError
+        # (broken headers); those are bad input too, not server errors.
         raise HTTPException(
             status_code=400,
             detail="File is not a valid image. Supported formats: JPEG, PNG, WebP, GIF, BMP, TIFF",
