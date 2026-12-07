@@ -5,8 +5,12 @@ __pycache__/
 .venv/
 venv/
 
+# Local Hugging Face model cache (when HF_HOME points inside the repo)
+.cache/
+
 # Environment / secrets
 .env
+.env.*
 
 
 # Legacy upload folder from older versions (may contain personal images)

@@ -17,3 +17,4 @@ uploads/
 .vscode/
 .idea/
 requirements-test.txt
+pytest.ini

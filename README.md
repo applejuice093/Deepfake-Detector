@@ -12,6 +12,8 @@ A live, interactive demo of the **DeepFake Detection Tool** is hosted on **Huggi
 🔗 **Hugging Face Space:**  
 [DeepFake Detection Tool – Live Demo](https://huggingface.co/spaces/Tophet12/deepfake-detector)
 
+![Image detection tab showing an upload and its risk score](frontend/assets/images/image_sample.png)
+
 ## 🚀 Features
 
 - 🔍 Image DeepFake Detection  
@@ -110,7 +112,7 @@ stopping the server.
 
 | Method | Path          | Description                          |
 |--------|---------------|--------------------------------------|
-| GET    | `/api/health` | Health check: `status`, `model`, `model_loaded`, `limits` (`max_upload_mb`, `max_image_megapixels`) |
+| GET    | `/api/health` | Health check: `status`, `model`, `model_loaded`, `limits` (`max_upload_mb`, `max_image_megapixels`), `supported_formats` |
 | POST   | `/analyze`    | Multipart upload, form field `file`  |
 
 `/analyze` returns `model` (the classifier used), `overall_score` (0–100,
@@ -126,6 +128,27 @@ API behind a proxy if you expose it publicly.
 ```bash
 curl -F "file=@photo.jpg" http://localhost:8000/analyze
 ```
+
+Example response:
+
+```json
+{
+  "media_type": "Image",
+  "model": "prithivMLmods/deepfake-detector-model-v1",
+  "overall_score": 13,
+  "risk_level": "Low (Likely Real)",
+  "indicators": [
+    {
+      "name": "AI Model Confidence",
+      "score": 13,
+      "description": "Probability of 'fake' from the pretrained Hugging Face model prithivMLmods/deepfake-detector-model-v1"
+    }
+  ],
+  "explanation": "This result is probabilistic and based on a pretrained deepfake detection model. It is not definitive proof."
+}
+```
+
+CORS preflights are answered for `GET` and `POST` only.
 
 ## 📁 Supported Formats
 
@@ -150,6 +173,31 @@ downloading weights. `make install-dev` still installs PyTorch from
 make install-test   # pip install -r requirements-test.txt (no torch)
 make test
 ```
+
+## 🗂️ Project Structure
+
+```text
+main.py                  FastAPI app: validation, image decoding, model inference
+frontend/                Static UI served at / (index.html, index.js, index.css, assets/)
+tests/                   pytest suite (model and transformers are stubbed)
+requirements.txt         Runtime deps (torch, transformers, FastAPI, Pillow)
+requirements-test.txt    Lightweight test deps (no torch)
+requirements-dev.txt     Runtime + test deps
+Dockerfile, Makefile     Container build and common commands (`make help`)
+```
+
+## 🩺 Troubleshooting
+
+- **First analysis is slow or returns `503`.** The model weights (a few hundred
+  MB) are downloaded on the first request. Check network access to
+  huggingface.co; `/api/health` shows `model_loaded: true` once it succeeded.
+- **Where are the weights cached?** In the Hugging Face cache (`~/.cache/huggingface`
+  by default, `/app/.cache/huggingface` in Docker). Set `HF_HOME` to move it.
+- **`413` for a large photo.** Raise `MAX_UPLOAD_MB` and/or `MAX_IMAGE_MEGAPIXELS`.
+- **`400` for an iPhone photo.** HEIC is not supported; export it as JPEG first.
+- **Frontend shows "Could not reach the server".** Open the app from the same
+  server that runs the API (`make run`, then http://localhost:8000), not by
+  double-clicking `index.html`.
 
 ## 📝 Notes on accuracy
 

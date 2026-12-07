@@ -13,11 +13,11 @@
     <nav>
         <div class="logo">DeepDetect AI</div>
         <div class="nav-links">
-            <a onclick="switchTab('home')" class="active">Home</a>
-            <a onclick="switchTab('detection-tools')">Detection Tools</a>
-            <a onclick="switchTab('image')">Image</a>
-            <a onclick="switchTab('video')">Video</a>
-            <a onclick="switchTab('audio')">Audio</a>
+            <a href="#home" onclick="switchTab('home'); return false;" class="active" aria-current="page">Home</a>
+            <a href="#detection-tools" onclick="switchTab('detection-tools'); return false;">Detection Tools</a>
+            <a href="#image" onclick="switchTab('image'); return false;">Image</a>
+            <a href="#video" onclick="switchTab('video'); return false;">Video</a>
+            <a href="#audio" onclick="switchTab('audio'); return false;">Audio</a>
         </div>
     </nav>
 
@@ -42,7 +42,7 @@
                 <div class="feature-item">
                     <i class="fa-solid fa-shield-halved"></i>
                     <h3>Secure Analysis</h3>
-                    <p style="color: #666;">Processing happens securely in your browser interface simulation.</p>
+                    <p style="color: #666;">Images are analysed in memory on the server and never saved to disk.</p>
                 </div>
                 <div class="feature-item">
                     <i class="fa-solid fa-bolt"></i>
@@ -52,7 +52,7 @@
                 <div class="feature-item">
                     <i class="fa-solid fa-users-viewfinder"></i>
                     <h3>Multi-Modal</h3>
-                    <p style="color: #666;">Comprehensive tools for Images, Videos, and Audio.</p>
+                    <p style="color: #666;">Image detection today, with video and audio tools on the way.</p>
                 </div>
             </div>
         </div>
@@ -133,11 +133,14 @@
                         <div class="section-title">Examples</div>
                         <div class="examples-grid">
                             <div class="example-card">
-                                <img src="https://picsum.photos/seed/fake1/200/150" alt="Fake example">
+                                <!-- Both cards crop the bundled side-by-side comparison (fake on the
+                                     left, real on the right) instead of random stock photos that were
+                                     labelled Fake/True arbitrarily. -->
+                                <img src="assets/images/Fake_photo.webp" alt="AI-generated (fake) portrait" style="object-position: left center;" loading="lazy">
                                 <div class="example-label label-fake">Fake</div>
                             </div>
                             <div class="example-card">
-                                <img src="https://picsum.photos/seed/real1/200/150" alt="Real example">
+                                <img src="assets/images/Fake_photo.webp" alt="Real (authentic) portrait" style="object-position: right center;" loading="lazy">
                                 <div class="example-label label-real">True</div>
                             </div>
                         </div>
@@ -247,11 +250,12 @@
 
     <!-- Footer -->
     <footer>
-        <p>&copy; 2024 DeepDetect AI. Frontend Demo Only.</p>
+        <p>&copy; 2024&ndash;2026 DeepDetect AI. Image analysis is live; video and audio detection are previews.</p>
     </footer>
 
     <!-- Toast Notification Container -->
-    <div id="toast" class="toast">Message here</div>
+    <!-- role="status" makes screen readers announce toasts (upload, errors, results). -->
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
     <script src="index.js"></script>
 </body>
 </html>

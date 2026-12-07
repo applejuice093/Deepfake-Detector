@@ -22,3 +22,20 @@ def test_cors_origins_default_and_list(monkeypatch):
     assert main._cors_origins() == ["https://a.com", "https://b.com"]
     monkeypatch.setenv("CORS_ORIGINS", " , ")
     assert main._cors_origins() == ["*"]
+
+
+def test_pillow_bomb_limit_matches_configured_limit():
+    from PIL import Image
+
+    assert Image.MAX_IMAGE_PIXELS == main.MAX_IMAGE_PIXELS
+
+
+def test_cors_only_allows_methods_the_api_uses():
+    from fastapi.testclient import TestClient
+
+    client = TestClient(main.app)
+    headers = {"Origin": "https://example.com"}
+    ok = client.options("/analyze", headers={**headers, "Access-Control-Request-Method": "POST"})
+    assert ok.status_code == 200
+    denied = client.options("/analyze", headers={**headers, "Access-Control-Request-Method": "DELETE"})
+    assert denied.status_code == 400

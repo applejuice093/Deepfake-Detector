@@ -15,8 +15,12 @@ const files = {
 function switchTab(tabName) {
     document.querySelectorAll(".nav-links a").forEach(link => {
         link.classList.remove("active");
-        if (link.getAttribute("onclick")?.includes(tabName)) {
+        link.removeAttribute("aria-current");
+        // Match the link's href (#image) exactly; a substring test on the
+        // onclick text would also match tabs whose names contain another's.
+        if (link.getAttribute("href") === `#${tabName}`) {
             link.classList.add("active");
+            link.setAttribute("aria-current", "page");
         }
     });
 
@@ -99,10 +103,19 @@ async function loadServerLimits() {
 }
 loadServerLimits();
 
+// Image MIME types the backend can decode. Browsers happily drop SVG, HEIC
+// or AVIF files too, which the server would only reject after uploading.
+const SUPPORTED_IMAGE_TYPES = new Set([
+    "image/jpeg", "image/png", "image/webp", "image/gif", "image/bmp", "image/tiff"
+]);
+
 function validateFile(file, type) {
     // Drag-and-drop bypasses the input's `accept` filter, so check here too.
     if (!file.type.startsWith(`${type}/`)) {
         return `Please choose a ${type} file (got ${file.type || "unknown type"}).`;
+    }
+    if (type === "image" && !SUPPORTED_IMAGE_TYPES.has(file.type)) {
+        return `Unsupported image format (${file.type}). Use JPG, PNG, WEBP, GIF, BMP or TIFF.`;
     }
     if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
         return `File is too large (max ${MAX_UPLOAD_MB} MB).`;
@@ -237,8 +250,14 @@ async function runDetection(type) {
         // ----------------------------
         // Score & Risk
         // ----------------------------
-        const confidence = data.overall_score;
-        const risk = data.risk_level;
+        const confidence = Number(data.overall_score);
+        if (!Number.isFinite(confidence)) {
+            throw new Error("The server returned an unexpected response.");
+        }
+        // Older/proxied responses may lack risk_level; derive it from the
+        // score with the same bands as the backend (Low < 30 <= Medium < 60).
+        const risk = String(data.risk_level
+            || (confidence >= 60 ? "High" : confidence >= 30 ? "Medium" : "Low"));
 
         score.textContent = `${confidence}%`;
 

@@ -47,7 +47,9 @@ app = FastAPI(title="Deepfake Detection API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_cors_origins(),
-    allow_methods=["*"],
+    # The API only exposes GET /api/health and POST /analyze; there is no
+    # reason to let other origins issue PUT/DELETE/PATCH preflights.
+    allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
 
@@ -55,6 +57,10 @@ MAX_UPLOAD_BYTES = _env_int("MAX_UPLOAD_MB", 10) * 1024 * 1024
 # Highly compressible images can be tiny on the wire but expand to gigabytes
 # once decoded ("decompression bombs"). 40 MP comfortably covers phone photos.
 MAX_IMAGE_PIXELS = _env_int("MAX_IMAGE_MEGAPIXELS", 40) * 1_000_000
+# Pillow has its own decompression-bomb limit (~89 MP, hard error at 2x).
+# Align it with ours so raising MAX_IMAGE_MEGAPIXELS above ~178 actually
+# takes effect instead of failing inside Image.open with a misleading 413.
+Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
 
 # Only decode common photo formats. Pillow otherwise auto-detects dozens of
 # formats from the file header (ignoring the client-supplied Content-Type),
@@ -192,7 +198,8 @@ def _to_rgb(img):
 def health():
     """Liveness check. `model_loaded` is false until the first analysis
     downloads the weights, which helps explain a slow first request.
-    `limits` reports the configured upload limits."""
+    `limits` reports the configured upload limits and `supported_formats`
+    the image formats the decoder accepts."""
     return {
         "status": "ok",
         "model": MODEL_NAME,
@@ -203,6 +210,9 @@ def health():
             "max_upload_mb": MAX_UPLOAD_BYTES // (1024 * 1024),
             "max_image_megapixels": MAX_IMAGE_PIXELS // 1_000_000,
         },
+        # Pillow format names /analyze will decode (depends on the installed
+        # Pillow build, e.g. WEBP needs libwebp).
+        "supported_formats": list(ALLOWED_IMAGE_FORMATS),
     }
 
 @app.post("/analyze")
@@ -243,7 +253,10 @@ async def analyze_file(file: UploadFile = File(...)):
             img_np = np.array(_to_rgb(upright))
     except Image.DecompressionBombError:
         raise HTTPException(status_code=413, detail="Image dimensions too large")
-    except (UnidentifiedImageError, OSError):
+    except (UnidentifiedImageError, OSError, ValueError, SyntaxError):
+        # Pillow reports malformed files with OSError mostly, but some
+        # decoders raise ValueError (bad tile/EXIF data) or SyntaxError
+        # (broken headers); those are bad input too, not server errors.
         raise HTTPException(
             status_code=400,
             detail="File is not a valid image. Supported formats: JPEG, PNG, WebP, GIF, BMP, TIFF",
