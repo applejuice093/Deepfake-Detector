@@ -1,8 +1,3 @@
-// ----------------------------
-// State Management
-// ----------------------------
-let currentTab = "home";
-
 const files = {
     image: null,
     video: null,
@@ -34,8 +29,6 @@ function switchTab(tabName) {
         selected.classList.remove("hidden");
         selected.classList.add("show");
     }
-
-    currentTab = tabName;
 }
 
 // ----------------------------
