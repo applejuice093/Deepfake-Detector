@@ -198,7 +198,9 @@ function resetUpload(type) {
 
     input.value = "";
     if (preview.src.startsWith("blob:")) URL.revokeObjectURL(preview.src);
-    preview.src = "";
+    // Remove the attribute instead of setting src="" which some browsers
+    // treat as a request for the current page.
+    preview.removeAttribute("src");
     preview.style.display = "none";
 
     dropZone.querySelectorAll("i, p, h3")
