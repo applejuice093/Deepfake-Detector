@@ -138,6 +138,10 @@ function handleFile(file, type, previewEl) {
     const problem = validateFile(file, type);
     if (problem) {
         showToast(problem);
+        // Clear the picker so choosing the same (rejected) file again still
+        // fires a change event and shows the message again.
+        const input = document.getElementById(`${type}-input`);
+        if (input) input.value = "";
         return;
     }
 
