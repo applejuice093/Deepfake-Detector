@@ -214,7 +214,8 @@ function resetUpload(type) {
     if (resultBox) resultBox.style.display = "none";
     clearIndicators(type);
 
-    showToast(`${type.toUpperCase()} reset`);
+    // "IMAGE reset" read like a status code; capitalise normally instead.
+    showToast(`${type[0].toUpperCase()}${type.slice(1)} upload reset`);
 }
 
 // Init handlers
