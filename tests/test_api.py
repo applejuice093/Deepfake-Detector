@@ -202,3 +202,50 @@ def test_health_lists_supported_formats(client):
     formats = client.get("/api/health").json()["supported_formats"]
     assert "JPEG" in formats and "PNG" in formats
     assert "EPS" not in formats
+
+
+def test_accepts_tiff_images(client):
+    buf = io.BytesIO()
+    Image.new("RGB", (8, 8), "purple").save(buf, format="TIFF")
+    res = client.post("/analyze", files={"file": ("a.tiff", buf.getvalue(), "image/tiff")})
+    assert res.status_code == 200
+    assert res.json()["overall_score"] == 75
+
+
+def test_missing_file_field_is_a_validation_error(client):
+    res = client.post("/analyze")
+    assert res.status_code == 422
+    detail = res.json()["detail"]
+    # The frontend turns this list of {msg} objects into readable text.
+    assert isinstance(detail, list) and detail[0]["msg"]
+
+
+def test_model_receives_upright_rgb_pixels(monkeypatch):
+    seen = {}
+
+    def capture(image_np):
+        seen["pixel"] = image_np[0, 0].tolist()
+        seen["dtype"] = str(image_np.dtype)
+        return 20
+
+    monkeypatch.setattr(main, "deepfake_score", capture)
+    buf = io.BytesIO()
+    Image.new("RGB", (6, 6), (10, 200, 30)).save(buf, format="PNG")
+    res = TestClient(main.app).post("/analyze", files={"file": ("a.png", buf.getvalue(), "image/png")})
+    assert res.status_code == 200
+    assert seen == {"pixel": [10, 200, 30], "dtype": "uint8"}
+
+
+def test_cmyk_jpeg_is_converted_to_rgb(monkeypatch):
+    seen = {}
+
+    def capture(image_np):
+        seen["shape"] = image_np.shape
+        return 20
+
+    monkeypatch.setattr(main, "deepfake_score", capture)
+    buf = io.BytesIO()
+    Image.new("CMYK", (6, 6), (0, 255, 255, 0)).save(buf, format="JPEG")
+    res = TestClient(main.app).post("/analyze", files={"file": ("c.jpg", buf.getvalue(), "image/jpeg")})
+    assert res.status_code == 200
+    assert seen["shape"] == (6, 6, 3)

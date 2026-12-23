@@ -1,8 +1,3 @@
-// ----------------------------
-// State Management
-// ----------------------------
-let currentTab = "home";
-
 const files = {
     image: null,
     video: null,
@@ -34,8 +29,6 @@ function switchTab(tabName) {
         selected.classList.remove("hidden");
         selected.classList.add("show");
     }
-
-    currentTab = tabName;
 }
 
 // ----------------------------
@@ -109,13 +102,40 @@ const SUPPORTED_IMAGE_TYPES = new Set([
     "image/jpeg", "image/png", "image/webp", "image/gif", "image/bmp", "image/tiff"
 ]);
 
+// Some systems report no MIME type (or a legacy alias) for perfectly normal
+// images, e.g. .tif/.tiff on Windows without a TIFF codec registered. Fall back
+// to the extension in that case; the server still checks the actual bytes.
+const IMAGE_TYPE_ALIASES = {
+    "image/jpg": "image/jpeg",
+    "image/pjpeg": "image/jpeg",
+    "image/x-png": "image/png",
+    "image/x-bmp": "image/bmp",
+    "image/x-ms-bmp": "image/bmp",
+    "image/tif": "image/tiff",
+    "image/x-tiff": "image/tiff"
+};
+const IMAGE_EXTENSION_TYPES = {
+    jpg: "image/jpeg", jpeg: "image/jpeg", jpe: "image/jpeg", png: "image/png",
+    webp: "image/webp", gif: "image/gif", bmp: "image/bmp", tif: "image/tiff", tiff: "image/tiff"
+};
+
+function imageMimeType(file) {
+    const reported = (file.type || "").toLowerCase();
+    if (reported && reported !== "application/octet-stream") {
+        return IMAGE_TYPE_ALIASES[reported] || reported;
+    }
+    const ext = (file.name || "").split(".").pop().toLowerCase();
+    return IMAGE_EXTENSION_TYPES[ext] || reported;
+}
+
 function validateFile(file, type) {
     // Drag-and-drop bypasses the input's `accept` filter, so check here too.
-    if (!file.type.startsWith(`${type}/`)) {
+    const mime = type === "image" ? imageMimeType(file) : (file.type || "").toLowerCase();
+    if (!mime.startsWith(`${type}/`)) {
         return `Please choose a ${type} file (got ${file.type || "unknown type"}).`;
     }
-    if (type === "image" && !SUPPORTED_IMAGE_TYPES.has(file.type)) {
-        return `Unsupported image format (${file.type}). Use JPG, PNG, WEBP, GIF, BMP or TIFF.`;
+    if (type === "image" && !SUPPORTED_IMAGE_TYPES.has(mime)) {
+        return `Unsupported image format (${mime}). Use JPG, PNG, WEBP, GIF, BMP or TIFF.`;
     }
     if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
         return `File is too large (max ${MAX_UPLOAD_MB} MB).`;
@@ -126,14 +146,29 @@ function validateFile(file, type) {
     return null;
 }
 
+// Remove the indicator list left over from an earlier analysis so it never
+// sits next to a different image (or no image at all).
+function clearIndicators(type) {
+    const infoSection = document.querySelector(`#${type}-tab .info-section`);
+    const old = infoSection && infoSection.querySelector(".indicators");
+    if (old) old.remove();
+}
+
 function handleFile(file, type, previewEl) {
     const problem = validateFile(file, type);
     if (problem) {
         showToast(problem);
+        // Clear the picker so choosing the same (rejected) file again still
+        // fires a change event and shows the message again.
+        const input = document.getElementById(`${type}-input`);
+        if (input) input.value = "";
         return;
     }
 
     files[type] = file;
+    clearIndicators(type);
+    const oldResult = document.getElementById(`${type}-result`);
+    if (oldResult) oldResult.style.display = "none";
 
     // Release the previous preview's blob URL so repeated uploads don't leak memory.
     if (previewEl.src.startsWith("blob:")) URL.revokeObjectURL(previewEl.src);
@@ -163,21 +198,38 @@ function resetUpload(type) {
 
     input.value = "";
     if (preview.src.startsWith("blob:")) URL.revokeObjectURL(preview.src);
-    preview.src = "";
+    // Remove the attribute instead of setting src="" which some browsers
+    // treat as a request for the current page.
+    preview.removeAttribute("src");
     preview.style.display = "none";
 
     dropZone.querySelectorAll("i, p, h3")
         .forEach(el => el.style.display = "block");
 
     if (resultBox) resultBox.style.display = "none";
+    clearIndicators(type);
 
-    showToast(`${type.toUpperCase()} reset`);
+    // "IMAGE reset" read like a status code; capitalise normally instead.
+    showToast(`${type[0].toUpperCase()}${type.slice(1)} upload reset`);
 }
 
 // Init handlers
 setupFileHandler("image");
 setupFileHandler("video");
 setupFileHandler("audio");
+
+// Turn an API error "detail" (a string, or FastAPI's list of {loc, msg}
+// validation errors) into readable text; null if there is nothing usable.
+function describeApiDetail(detail) {
+    if (typeof detail === "string") return detail.trim() || null;
+    if (Array.isArray(detail)) {
+        const messages = detail
+            .map(item => (item && typeof item.msg === "string" ? item.msg : null))
+            .filter(Boolean);
+        if (messages.length) return messages.join("; ");
+    }
+    return null;
+}
 
 // ----------------------------
 // REAL Detection Logic
@@ -236,11 +288,14 @@ async function runDetection(type) {
         }
 
         if (!res.ok) {
-            // Surface the API's explanation (e.g. unsupported type, too large)
+            // Surface the API's explanation (e.g. unsupported type, too large).
+            // FastAPI validation errors (422) send detail as a list of objects,
+            // which used to show up as "[object Object]".
             let detail = `Request failed (${res.status})`;
             try {
                 const body = await res.json();
-                if (body && body.detail) detail = body.detail;
+                const message = describeApiDetail(body && body.detail);
+                if (message) detail = message;
             } catch (_) { /* non-JSON error body */ }
             throw new Error(detail);
         }
@@ -306,6 +361,8 @@ async function runDetection(type) {
         console.error(err);
         showToast(err.message || "Server error. Check backend.");
         resultBox.style.display = "none";
+        // A failed re-analysis must not leave the previous run's indicators behind.
+        clearIndicators(type);
     } finally {
         // Always restore the button, even if rendering the result throws.
         btn.disabled = false;
