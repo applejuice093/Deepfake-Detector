@@ -70,3 +70,43 @@ def test_fake_label_lookup_is_case_insensitive():
 def test_missing_fake_label_raises_clear_error():
     with pytest.raises(RuntimeError, match="no 'fake' label"):
         main._find_fake_label({0: "cat", 1: "dog"})
+
+
+def test_failed_load_is_retried_on_the_next_request(fake_transformers, monkeypatch):
+    import main as m
+
+    attempts = {"n": 0}
+    original = sys.modules["transformers"].AutoModelForImageClassification.from_pretrained
+
+    def flaky(name):
+        attempts["n"] += 1
+        if attempts["n"] == 1:
+            raise OSError("network down")
+        return original(name)
+
+    monkeypatch.setattr(sys.modules["transformers"].AutoModelForImageClassification, "from_pretrained", flaky)
+    with pytest.raises(OSError):
+        m._load_model()
+    # A failed first load must not be cached as a broken model.
+    assert m._model is None
+    _, model, fake_idx = m._load_model()
+    assert model is not None and fake_idx == 0
+    assert attempts["n"] == 2
+
+
+def test_model_without_fake_label_is_not_cached(fake_transformers, monkeypatch):
+    class Config:
+        id2label = {"0": "cat", "1": "dog"}
+
+    class Model:
+        config = Config()
+
+        def eval(self):
+            return self
+
+    monkeypatch.setattr(
+        sys.modules["transformers"].AutoModelForImageClassification, "from_pretrained", lambda name: Model()
+    )
+    with pytest.raises(RuntimeError, match="no 'fake' label"):
+        main._load_model()
+    assert main._model is None
