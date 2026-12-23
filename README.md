@@ -120,7 +120,7 @@ rounded probability the image is fake),
 `risk_level` (Low < 30 ≤ Medium < 60 ≤ High) and `indicators`.
 Errors: `400` empty/corrupt image, `413` file or image dimensions too large,
 `415` not an image (uploads sent as `application/octet-stream` are accepted
-and checked by content instead), `503` model could not be loaded or run (e.g. no network
+and checked by content instead), `422` the `file` form field is missing, `503` model could not be loaded or run (e.g. no network
 for the first weights download). Uploads are processed in memory and never
 stored. There is no authentication layer; restrict `CORS_ORIGINS` or put the
 API behind a proxy if you expose it publicly.
@@ -195,6 +195,10 @@ Dockerfile, Makefile     Container build and common commands (`make help`)
   by default, `/app/.cache/huggingface` in Docker). Set `HF_HOME` to move it.
 - **`413` for a large photo.** Raise `MAX_UPLOAD_MB` and/or `MAX_IMAGE_MEGAPIXELS`.
 - **`400` for an iPhone photo.** HEIC is not supported; export it as JPEG first.
+- **The browser says an image has an "unknown type".** Some systems report no
+  MIME type for TIFF or BMP files. The page then falls back to the file
+  extension, so rename the file with a normal extension (`.tif`, `.bmp`, ...)
+  if it has none.
 - **Frontend shows "Could not reach the server".** Open the app from the same
   server that runs the API (`make run`, then http://localhost:8000), not by
   double-clicking `index.html`.
