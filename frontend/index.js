@@ -191,6 +191,19 @@ setupFileHandler("image");
 setupFileHandler("video");
 setupFileHandler("audio");
 
+// Turn an API error "detail" (a string, or FastAPI's list of {loc, msg}
+// validation errors) into readable text; null if there is nothing usable.
+function describeApiDetail(detail) {
+    if (typeof detail === "string") return detail.trim() || null;
+    if (Array.isArray(detail)) {
+        const messages = detail
+            .map(item => (item && typeof item.msg === "string" ? item.msg : null))
+            .filter(Boolean);
+        if (messages.length) return messages.join("; ");
+    }
+    return null;
+}
+
 // ----------------------------
 // REAL Detection Logic
 // ----------------------------
@@ -248,11 +261,14 @@ async function runDetection(type) {
         }
 
         if (!res.ok) {
-            // Surface the API's explanation (e.g. unsupported type, too large)
+            // Surface the API's explanation (e.g. unsupported type, too large).
+            // FastAPI validation errors (422) send detail as a list of objects,
+            // which used to show up as "[object Object]".
             let detail = `Request failed (${res.status})`;
             try {
                 const body = await res.json();
-                if (body && body.detail) detail = body.detail;
+                const message = describeApiDetail(body && body.detail);
+                if (message) detail = message;
             } catch (_) { /* non-JSON error body */ }
             throw new Error(detail);
         }
