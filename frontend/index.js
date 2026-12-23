@@ -126,6 +126,14 @@ function validateFile(file, type) {
     return null;
 }
 
+// Remove the indicator list left over from an earlier analysis so it never
+// sits next to a different image (or no image at all).
+function clearIndicators(type) {
+    const infoSection = document.querySelector(`#${type}-tab .info-section`);
+    const old = infoSection && infoSection.querySelector(".indicators");
+    if (old) old.remove();
+}
+
 function handleFile(file, type, previewEl) {
     const problem = validateFile(file, type);
     if (problem) {
@@ -134,6 +142,9 @@ function handleFile(file, type, previewEl) {
     }
 
     files[type] = file;
+    clearIndicators(type);
+    const oldResult = document.getElementById(`${type}-result`);
+    if (oldResult) oldResult.style.display = "none";
 
     // Release the previous preview's blob URL so repeated uploads don't leak memory.
     if (previewEl.src.startsWith("blob:")) URL.revokeObjectURL(previewEl.src);
@@ -170,6 +181,7 @@ function resetUpload(type) {
         .forEach(el => el.style.display = "block");
 
     if (resultBox) resultBox.style.display = "none";
+    clearIndicators(type);
 
     showToast(`${type.toUpperCase()} reset`);
 }
@@ -306,6 +318,8 @@ async function runDetection(type) {
         console.error(err);
         showToast(err.message || "Server error. Check backend.");
         resultBox.style.display = "none";
+        // A failed re-analysis must not leave the previous run's indicators behind.
+        clearIndicators(type);
     } finally {
         // Always restore the button, even if rendering the result throws.
         btn.disabled = false;
