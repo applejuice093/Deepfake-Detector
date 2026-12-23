@@ -109,13 +109,40 @@ const SUPPORTED_IMAGE_TYPES = new Set([
     "image/jpeg", "image/png", "image/webp", "image/gif", "image/bmp", "image/tiff"
 ]);
 
+// Some systems report no MIME type (or a legacy alias) for perfectly normal
+// images, e.g. .tif/.tiff on Windows without a TIFF codec registered. Fall back
+// to the extension in that case; the server still checks the actual bytes.
+const IMAGE_TYPE_ALIASES = {
+    "image/jpg": "image/jpeg",
+    "image/pjpeg": "image/jpeg",
+    "image/x-png": "image/png",
+    "image/x-bmp": "image/bmp",
+    "image/x-ms-bmp": "image/bmp",
+    "image/tif": "image/tiff",
+    "image/x-tiff": "image/tiff"
+};
+const IMAGE_EXTENSION_TYPES = {
+    jpg: "image/jpeg", jpeg: "image/jpeg", jpe: "image/jpeg", png: "image/png",
+    webp: "image/webp", gif: "image/gif", bmp: "image/bmp", tif: "image/tiff", tiff: "image/tiff"
+};
+
+function imageMimeType(file) {
+    const reported = (file.type || "").toLowerCase();
+    if (reported && reported !== "application/octet-stream") {
+        return IMAGE_TYPE_ALIASES[reported] || reported;
+    }
+    const ext = (file.name || "").split(".").pop().toLowerCase();
+    return IMAGE_EXTENSION_TYPES[ext] || reported;
+}
+
 function validateFile(file, type) {
     // Drag-and-drop bypasses the input's `accept` filter, so check here too.
-    if (!file.type.startsWith(`${type}/`)) {
+    const mime = type === "image" ? imageMimeType(file) : (file.type || "").toLowerCase();
+    if (!mime.startsWith(`${type}/`)) {
         return `Please choose a ${type} file (got ${file.type || "unknown type"}).`;
     }
-    if (type === "image" && !SUPPORTED_IMAGE_TYPES.has(file.type)) {
-        return `Unsupported image format (${file.type}). Use JPG, PNG, WEBP, GIF, BMP or TIFF.`;
+    if (type === "image" && !SUPPORTED_IMAGE_TYPES.has(mime)) {
+        return `Unsupported image format (${mime}). Use JPG, PNG, WEBP, GIF, BMP or TIFF.`;
     }
     if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
         return `File is too large (max ${MAX_UPLOAD_MB} MB).`;
